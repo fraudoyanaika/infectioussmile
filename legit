@@ -1,5 +1,5 @@
 -- ==========================================
--- SUKUNA DEITY V6 COMPLETE (SIN CORTES)
+-- SUKUNA DEITY V6 COMPLETE + IMAGEN
 -- ==========================================
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -140,7 +140,7 @@ local function scanItems()
     end
 end
 
--- TOJI / GAMEPASS
+-- TOJI
 local GAMEPASS_ID = 13056851
 local function felicesFiestas()
     local s = Instance.new("Sound")
@@ -169,7 +169,7 @@ local function comprarGamepassToji()
     end)
 end
 
--- ITEMS OP (LEGIT)
+-- ITEMS OP
 local legitEnabled = false
 local originals = setmetatable({}, {__mode="k"})
 local function isAllowedTool(tool)
@@ -203,7 +203,7 @@ local function restoreLegit()
     end
 end
 
--- TOMMY GUN SCAN
+-- TOMMY SCAN
 local tommyCodes = {
     creator = "156228002",
     date = "10022021",
@@ -257,6 +257,15 @@ frame.BackgroundColor3 = Color3.fromRGB(20, 10, 15)
 frame.Active = true
 frame.Draggable = true
 Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
+
+-- IMAGEN DE SUKUNA
+local image = Instance.new("ImageLabel", frame)
+image.Size = UDim2.fromScale(1, 1)
+image.BackgroundTransparency = 1
+image.ImageTransparency = 0.55
+image.ScaleType = Enum.ScaleType.Crop
+image.Image = "rbxthumb://type=Asset&id=15773226180&w=420&h=420"
+Instance.new("UICorner", image).CornerRadius = UDim.new(0, 12)
 
 local title = Instance.new("TextLabel", frame)
 title.Size = UDim2.new(1, -55, 0, 40)
@@ -483,4 +492,4 @@ UIS.InputBegan:Connect(function(input, processed)
     end
 end)
 
-print("Sukuna DEITY V6 COMPLETE listo.")
+print("Sukuna DEITY V6 COMPLETE + Imagen listo.")
