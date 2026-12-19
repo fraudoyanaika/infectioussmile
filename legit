@@ -1,5 +1,5 @@
 -- ==========================================
--- SUKUNA DEITY V6 + GOD MODE ACTIVADO CON AUTO GRAB
+-- SUKUNA DEITY V6 - GOD MODE CON AUTO GRAB (FIX)
 -- ==========================================
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -23,7 +23,7 @@ local Config = {
     RunId = 0,
     IgnoreShops = true,
     IgnoreHazards = true,
-    GodModeConAutoGrab = true, -- Se activa solo con Auto Grab
+    GodModeConAutoGrab = true,
     ToggleKey = Enum.KeyCode.X,
     LegitCooldown = 0.5
 }
@@ -47,7 +47,7 @@ for _, name in ipairs(AllowedItems) do
     whitelist[normalize(name)] = true
 end
 
--- GOD MODE (kill bricks/lava/infect)
+-- GOD MODE (kill bricks/lava/infect) activado con Auto Grab
 local godModeOriginals = setmetatable({}, {__mode="k"})
 local godModeConnections = {}
 local godModeActive = false
@@ -116,7 +116,7 @@ local function desactivarGodMode()
     restoreGodMode()
 end
 
--- AutoHack / StayOnPart destroy (como el script de DrRay)
+-- AntiHack / StayOnPart
 pcall(function()
     local map = Workspace:FindFirstChild("Map")
     local antiHack = map and map:FindFirstChild("AntiHack")
@@ -476,7 +476,6 @@ status.TextSize = 11
 status.Font = Enum.Font.Gotham
 status.Text = "Distancia: "..Config.Distance.." | Tecla: X | OFF"
 
--- LÓGICA
 local function updateToggleVisual()
     if Config.Enabled then
         toggle.Text = "Auto Grab (DEITY) | ON"
@@ -560,4 +559,48 @@ end)
 
 ignoreToggle.MouseButton1Click:Connect(function()
     Config.IgnoreShops = not Config.IgnoreShops
-    ignoreToggle.Tex
+    ignoreToggle.Text = Config.IgnoreShops and "Anti Tienda: ON" or "Anti Tienda: OFF"
+    ignoreToggle.BackgroundColor3 = Config.IgnoreShops and Color3.fromRGB(35, 140, 65) or Color3.fromRGB(125, 25, 35)
+end)
+
+hazardToggle.MouseButton1Click:Connect(function()
+    Config.IgnoreHazards = not Config.IgnoreHazards
+    hazardToggle.Text = Config.IgnoreHazards and "Anti-Kill/Infect: ON" or "Anti-Kill/Infect: OFF"
+    hazardToggle.BackgroundColor3 = Config.IgnoreHazards and Color3.fromRGB(35, 140, 65) or Color3.fromRGB(125, 25, 35)
+end)
+
+godToggle.MouseButton1Click:Connect(function()
+    Config.GodModeConAutoGrab = not Config.GodModeConAutoGrab
+    godToggle.Text = Config.GodModeConAutoGrab and "God Mode con Auto Grab: ON" or "God Mode con Auto Grab: OFF"
+    godToggle.BackgroundColor3 = Config.GodModeConAutoGrab and Color3.fromRGB(35, 140, 65) or Color3.fromRGB(125, 25, 35)
+    if Config.GodModeConAutoGrab and Config.Enabled then
+        activarGodMode()
+    elseif not Config.GodModeConAutoGrab then
+        desactivarGodMode()
+    end
+end)
+
+tommyScanBtn.MouseButton1Click:Connect(function()
+    tommyCodeLabel.Visible = true
+    tommyCodeLabel.Text = "Escaneando..."
+    task.wait(0.2)
+    tommyCodeLabel.Text = scanTommyCode()
+end)
+
+tojiToggle.MouseButton1Click:Connect(function() felicesFiestas() end)
+close.MouseButton1Click:Connect(function() frame.Visible = false end)
+
+UIS.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.KeyCode == Enum.KeyCode.V then
+        frame.Visible = not frame.Visible
+    end
+    if input.KeyCode == Enum.KeyCode.C then
+        comprarGamepassToji()
+    end
+    if input.KeyCode == Config.ToggleKey then
+        setPickup(not Config.Enabled)
+    end
+end)
+
+print("Sukuna DEITY V6 + God Mode Auto Grab listo.")
