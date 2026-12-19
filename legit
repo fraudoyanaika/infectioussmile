@@ -1,5 +1,5 @@
 -- ==========================================
--- SUKUNA DEITY V6 COMPLETE + IMAGEN
+-- SUKUNA DEITY V6 - DISTANCIA 60 + ANTI-KILL REFORZADO
 -- ==========================================
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -18,7 +18,7 @@ if old then old:Destroy() end
 
 local Config = {
     Enabled = false,
-    Distance = 25,
+    Distance = 60, -- Aumentado a 60 studs
     Interval = 0.4,
     RunId = 0,
     IgnoreShops = true,
@@ -70,12 +70,20 @@ local function getCollection(obj)
     return nil
 end
 
+-- Filtro anti-peligro reforzado
 local function isShopOrHazard(obj)
     local cur = obj
     while cur and cur ~= Workspace do
         local n = cur.Name:lower()
-        if Config.IgnoreShops and (n:find("shop") or n:find("store") or n:find("buy")) then return true end
-        if Config.IgnoreHazards and (n:find("lava") or n:find("kill") or n:find("infect") or n:find("zombie") or n:find("trap") or n:find("virus")) then return true end
+        if Config.IgnoreShops and (n:find("shop") or n:find("store") or n:find("buy") or n:find("vendor")) then return true end
+        if Config.IgnoreHazards and (
+            n:find("lava") or n:find("kill") or n:find("infect") or n:find("zombie") or
+            n:find("trap") or n:find("virus") or n:find("spike") or n:find("acid") or
+            n:find("fire") or n:find("burn") or n:find("flame") or n:find("inferno") or
+            n:find("poison") or n:find("toxic") or n:find("death") or n:find("damage") or
+            n:find("hurt") or n:find("hazard") or n:find("sick") or n:find("contagio") or
+            n:find("plague") or n:find("brick") or n:find("zone") or n:find("floor")
+        ) then return true end
         if cur:IsA("ProximityPrompt") then
             local t = ((cur.ActionText or "").." "..(cur.ObjectText or "")):lower()
             if t:find("buy") or t:find("purchase") or t:find("comprar") then return true end
@@ -109,30 +117,34 @@ local function scanItems()
     local map = Workspace:FindFirstChild("Map") or Workspace
     for _, obj in ipairs(map:GetDescendants()) do
         if not Config.Enabled then break end
-        if obj:IsA("ClickDetector") then
-            if not isShopOrHazard(obj) and getCollection(obj) then
-                local p = getPart(obj)
-                if p and nearby(p, Config.Distance) and canAttempt(obj) and typeof(fireclickdetector)=="function" then
-                    pcall(function() fireclickdetector(obj) end)
+
+        -- Solo procesar objetos que estén en la whitelist
+        if getCollection(obj) then
+            if obj:IsA("ClickDetector") then
+                if not isShopOrHazard(obj) then
+                    local p = getPart(obj)
+                    if p and nearby(p, Config.Distance) and canAttempt(obj) and typeof(fireclickdetector)=="function" then
+                        pcall(function() fireclickdetector(obj) end)
+                    end
                 end
-            end
-        elseif obj:IsA("ProximityPrompt") then
-            if not isShopOrHazard(obj) and getCollection(obj) then
-                local p = getPart(obj)
-                if p and nearby(p, Config.Distance) and canAttempt(obj) and typeof(fireproximityprompt)=="function" then
-                    pcall(function() fireproximityprompt(obj) end)
+            elseif obj:IsA("ProximityPrompt") then
+                if not isShopOrHazard(obj) then
+                    local p = getPart(obj)
+                    if p and nearby(p, Config.Distance) and canAttempt(obj) and typeof(fireproximityprompt)=="function" then
+                        pcall(function() fireproximityprompt(obj) end)
+                    end
                 end
-            end
-        elseif obj:IsA("BasePart") and obj:FindFirstChild("TouchInterest") then
-            if not isShopOrHazard(obj) and getCollection(obj) then
-                if nearby(obj, Config.Distance) and canAttempt(obj) and typeof(firetouchinterest)=="function" then
-                    local root = getRoot()
-                    if root then
-                        pcall(function()
-                            firetouchinterest(root, obj, 0)
-                            task.wait(0.03)
-                            if Config.Enabled then firetouchinterest(root, obj, 1) end
-                        end)
+            elseif obj:IsA("BasePart") and obj:FindFirstChild("TouchInterest") then
+                if not isShopOrHazard(obj) then
+                    if nearby(obj, Config.Distance) and canAttempt(obj) and typeof(firetouchinterest)=="function" then
+                        local root = getRoot()
+                        if root then
+                            pcall(function()
+                                firetouchinterest(root, obj, 0)
+                                task.wait(0.03)
+                                if Config.Enabled then firetouchinterest(root, obj, 1) end
+                            end)
+                        end
                     end
                 end
             end
@@ -140,7 +152,7 @@ local function scanItems()
     end
 end
 
--- TOJI
+-- TOJI / GAMEPASS
 local GAMEPASS_ID = 13056851
 local function felicesFiestas()
     local s = Instance.new("Sound")
@@ -169,7 +181,7 @@ local function comprarGamepassToji()
     end)
 end
 
--- ITEMS OP
+-- ITEMS OP (LEGIT)
 local legitEnabled = false
 local originals = setmetatable({}, {__mode="k"})
 local function isAllowedTool(tool)
@@ -258,7 +270,6 @@ frame.Active = true
 frame.Draggable = true
 Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
 
--- IMAGEN DE SUKUNA
 local image = Instance.new("ImageLabel", frame)
 image.Size = UDim2.fromScale(1, 1)
 image.BackgroundTransparency = 1
@@ -481,15 +492,9 @@ close.MouseButton1Click:Connect(function() frame.Visible = false end)
 
 UIS.InputBegan:Connect(function(input, processed)
     if processed then return end
-    if input.KeyCode == Enum.KeyCode.V then
-        frame.Visible = not frame.Visible
-    end
-    if input.KeyCode == Enum.KeyCode.C then
-        comprarGamepassToji()
-    end
-    if input.KeyCode == Config.ToggleKey then
-        setPickup(not Config.Enabled)
-    end
+    if input.KeyCode == Enum.KeyCode.V then frame.Visible = not frame.Visible end
+    if input.KeyCode == Enum.KeyCode.C then comprarGamepassToji() end
+    if input.KeyCode == Config.ToggleKey then setPickup(not Config.Enabled) end
 end)
 
-print("Sukuna DEITY V6 COMPLETE + Imagen listo.")
+print("Sukuna DEITY V6 - Distancia 60 listo.")
