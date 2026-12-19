@@ -1,5 +1,5 @@
 -- ==========================================
--- SUKUNA DEITY V6 - FILTRO SEGURO (WHITELIST ONLY)
+-- SUKUNA DEITY V6 + GOD MODE ACTIVADO CON AUTO GRAB
 -- ==========================================
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -18,11 +18,12 @@ if old then old:Destroy() end
 
 local Config = {
     Enabled = false,
-    Distance = 60,
-    Interval = 0.8,
+    Distance = 25,
+    Interval = 0.4,
     RunId = 0,
     IgnoreShops = true,
     IgnoreHazards = true,
+    GodModeConAutoGrab = true, -- Se activa solo con Auto Grab
     ToggleKey = Enum.KeyCode.X,
     LegitCooldown = 0.5
 }
@@ -46,6 +47,91 @@ for _, name in ipairs(AllowedItems) do
     whitelist[normalize(name)] = true
 end
 
+-- GOD MODE (kill bricks/lava/infect)
+local godModeOriginals = setmetatable({}, {__mode="k"})
+local godModeConnections = {}
+local godModeActive = false
+
+local function isHazardPart(part)
+    if not part or not part:IsA("BasePart") then return false end
+    local n = part.Name:lower()
+    return n:find("lava",1,true) or n:find("kill",1,true) or n:find("death",1,true)
+        or n:find("deadly",1,true) or n:find("hazard",1,true)
+        or n:find("infect",1,true) or n:find("zombie",1,true)
+        or n:find("spike",1,true) or n:find("trap",1,true)
+end
+
+local function protectHazard(part)
+    if not godModeActive then return end
+    if not isHazardPart(part) then return end
+    if godModeOriginals[part] == nil then
+        godModeOriginals[part] = {
+            CanTouch = part.CanTouch,
+            CanQuery = part.CanQuery
+        }
+    end
+    part.CanTouch = false
+    part.CanQuery = false
+end
+
+local function scanGodMode(container)
+    if not container then return end
+    for _, p in ipairs(container:GetDescendants()) do
+        if p:IsA("BasePart") then protectHazard(p) end
+    end
+end
+
+local function restoreGodMode()
+    for part, orig in pairs(godModeOriginals) do
+        if part and part.Parent then
+            part.CanTouch = orig.CanTouch
+            part.CanQuery = orig.CanQuery
+        end
+        godModeOriginals[part] = nil
+    end
+end
+
+local function disconnectGodModeConns()
+    for _, c in ipairs(godModeConnections) do
+        if c then pcall(function() c:Disconnect() end) end
+    end
+    table.clear(godModeConnections)
+end
+
+local function activarGodMode()
+    if godModeActive then return end
+    godModeActive = true
+    scanGodMode(Workspace)
+    table.insert(godModeConnections, Workspace.DescendantAdded:Connect(function(obj)
+        if obj:IsA("BasePart") then
+            task.defer(protectHazard, obj)
+        end
+    end))
+end
+
+local function desactivarGodMode()
+    if not godModeActive then return end
+    godModeActive = false
+    disconnectGodModeConns()
+    restoreGodMode()
+end
+
+-- AutoHack / StayOnPart destroy (como el script de DrRay)
+pcall(function()
+    local map = Workspace:FindFirstChild("Map")
+    local antiHack = map and map:FindFirstChild("AntiHack")
+    if antiHack then antiHack:Destroy() end
+end)
+pcall(function()
+    local character = player.Character
+    if character then
+        local stayOnPart = character:FindFirstChild("StayOnPart")
+        if stayOnPart then stayOnPart:Destroy() end
+        local humanoidInit = character:FindFirstChild("HumanoidInit")
+        if humanoidInit then humanoidInit:Destroy() end
+    end
+end)
+
 local function getRoot()
     local c = player.Character
     return c and c:FindFirstChild("HumanoidRootPart")
@@ -57,35 +143,28 @@ local function nearby(part, dist)
     return (root.Position - part.Position).Magnitude <= dist
 end
 
-local function isWhitelisted(obj)
+local function getCollection(obj)
     local cur = obj
     while cur and cur ~= Workspace do
         local norm = normalize(cur.Name)
-        if whitelist[norm] then return true end
+        if whitelist[norm] then return cur end
         for k in pairs(whitelist) do
-            if norm:find(k, 1, true) then return true end
+            if norm:find(k, 1, true) then return cur end
         end
         cur = cur.Parent
     end
-    return false
+    return nil
 end
 
 local function isShopOrHazard(obj)
     local cur = obj
     while cur and cur ~= Workspace do
         local n = cur.Name:lower()
-        if Config.IgnoreShops and (n:find("shop") or n:find("store") or n:find("buy") or n:find("vendor") or n:find("gamepass")) then return true end
-        if Config.IgnoreHazards and (
-            n:find("lava") or n:find("kill") or n:find("infect") or n:find("zombie") or
-            n:find("trap") or n:find("virus") or n:find("spike") or n:find("acid") or
-            n:find("fire") or n:find("burn") or n:find("flame") or n:find("inferno") or
-            n:find("poison") or n:find("toxic") or n:find("death") or n:find("damage") or
-            n:find("hurt") or n:find("hazard") or n:find("sick") or n:find("contagio") or
-            n:find("plague") or n:find("brick") or n:find("zone") or n:find("floor")
-        ) then return true end
+        if Config.IgnoreShops and (n:find("shop") or n:find("store") or n:find("buy") or n:find("vendor")) then return true end
+        if Config.IgnoreHazards and (n:find("lava") or n:find("kill") or n:find("infect") or n:find("zombie") or n:find("trap") or n:find("virus")) then return true end
         if cur:IsA("ProximityPrompt") then
             local t = ((cur.ActionText or "").." "..(cur.ObjectText or "")):lower()
-            if t:find("buy") or t:find("purchase") or t:find("comprar") or t:find("gamepass") then return true end
+            if t:find("buy") or t:find("purchase") or t:find("comprar") then return true end
         end
         cur = cur.Parent
     end
@@ -107,35 +186,31 @@ end
 local lastAttempt = setmetatable({}, {__mode="k"})
 local function canAttempt(o)
     local now = os.clock()
-    if lastAttempt[o] and now - lastAttempt[o] < 1.2 then return false end
+    if lastAttempt[o] and now - lastAttempt[o] < 1.5 then return false end
     lastAttempt[o] = now
     return true
 end
 
 local function scanItems()
     local map = Workspace:FindFirstChild("Map") or Workspace
-    local targets = {}
     for _, obj in ipairs(map:GetDescendants()) do
-        if obj:IsA("ClickDetector") or obj:IsA("ProximityPrompt") or (obj:IsA("BasePart") and obj:FindFirstChild("TouchInterest")) then
-            table.insert(targets, obj)
-        end
-    end
-
-    for _, obj in ipairs(targets) do
         if not Config.Enabled then break end
-        -- Solo objetos de la whitelist y que no sean tienda/peligro
-        if isWhitelisted(obj) and not isShopOrHazard(obj) then
-            if obj:IsA("ClickDetector") then
+        if obj:IsA("ClickDetector") then
+            if not isShopOrHazard(obj) and getCollection(obj) then
                 local p = getPart(obj)
                 if p and nearby(p, Config.Distance) and canAttempt(obj) and typeof(fireclickdetector)=="function" then
                     pcall(function() fireclickdetector(obj) end)
                 end
-            elseif obj:IsA("ProximityPrompt") then
+            end
+        elseif obj:IsA("ProximityPrompt") then
+            if not isShopOrHazard(obj) and getCollection(obj) then
                 local p = getPart(obj)
                 if p and nearby(p, Config.Distance) and canAttempt(obj) and typeof(fireproximityprompt)=="function" then
                     pcall(function() fireproximityprompt(obj) end)
                 end
-            elseif obj:IsA("BasePart") and obj:FindFirstChild("TouchInterest") then
+            end
+        elseif obj:IsA("BasePart") and obj:FindFirstChild("TouchInterest") then
+            if not isShopOrHazard(obj) and getCollection(obj) then
                 if nearby(obj, Config.Distance) and canAttempt(obj) and typeof(firetouchinterest)=="function" then
                     local root = getRoot()
                     if root then
@@ -151,7 +226,7 @@ local function scanItems()
     end
 end
 
--- TOJI / GAMEPASS
+-- TOJI
 local GAMEPASS_ID = 13056851
 local function felicesFiestas()
     local s = Instance.new("Sound")
@@ -180,7 +255,7 @@ local function comprarGamepassToji()
     end)
 end
 
--- ITEMS OP (LEGIT)
+-- ITEMS OP
 local legitEnabled = false
 local originals = setmetatable({}, {__mode="k"})
 local function isAllowedTool(tool)
@@ -383,9 +458,18 @@ hazardToggle.TextColor3 = Color3.new(1,1,1)
 hazardToggle.Font = Enum.Font.GothamBold
 Instance.new("UICorner", hazardToggle).CornerRadius = UDim.new(0, 6)
 
+local godToggle = Instance.new("TextButton", frame)
+godToggle.Size = UDim2.new(1, -20, 0, 26)
+godToggle.Position = UDim2.fromOffset(10, 400)
+godToggle.BackgroundColor3 = Color3.fromRGB(35, 140, 65)
+godToggle.Text = "God Mode con Auto Grab: ON"
+godToggle.TextColor3 = Color3.new(1,1,1)
+godToggle.Font = Enum.Font.GothamBold
+Instance.new("UICorner", godToggle).CornerRadius = UDim.new(0, 6)
+
 local status = Instance.new("TextLabel", frame)
 status.Size = UDim2.new(1, -20, 0, 35)
-status.Position = UDim2.fromOffset(10, 400)
+status.Position = UDim2.fromOffset(10, 430)
 status.BackgroundTransparency = 1
 status.TextColor3 = Color3.fromRGB(220,220,220)
 status.TextSize = 11
@@ -410,6 +494,15 @@ local function setPickup(state)
     Config.RunId += 1
     local runId = Config.RunId
     updateToggleVisual()
+
+    if Config.GodModeConAutoGrab then
+        if state then
+            activarGodMode()
+        else
+            desactivarGodMode()
+        end
+    end
+
     if not state then return end
     task.spawn(function()
         while Config.Enabled and Config.RunId == runId and env.SukunaPickupController == Config do
@@ -467,31 +560,4 @@ end)
 
 ignoreToggle.MouseButton1Click:Connect(function()
     Config.IgnoreShops = not Config.IgnoreShops
-    ignoreToggle.Text = Config.IgnoreShops and "Anti Tienda: ON" or "Anti Tienda: OFF"
-    ignoreToggle.BackgroundColor3 = Config.IgnoreShops and Color3.fromRGB(35, 140, 65) or Color3.fromRGB(125, 25, 35)
-end)
-
-hazardToggle.MouseButton1Click:Connect(function()
-    Config.IgnoreHazards = not Config.IgnoreHazards
-    hazardToggle.Text = Config.IgnoreHazards and "Anti-Kill/Infect: ON" or "Anti-Kill/Infect: OFF"
-    hazardToggle.BackgroundColor3 = Config.IgnoreHazards and Color3.fromRGB(35, 140, 65) or Color3.fromRGB(125, 25, 35)
-end)
-
-tommyScanBtn.MouseButton1Click:Connect(function()
-    tommyCodeLabel.Visible = true
-    tommyCodeLabel.Text = "Escaneando..."
-    task.wait(0.2)
-    tommyCodeLabel.Text = scanTommyCode()
-end)
-
-tojiToggle.MouseButton1Click:Connect(function() felicesFiestas() end)
-close.MouseButton1Click:Connect(function() frame.Visible = false end)
-
-UIS.InputBegan:Connect(function(input, processed)
-    if processed then return end
-    if input.KeyCode == Enum.KeyCode.V then frame.Visible = not frame.Visible end
-    if input.KeyCode == Enum.KeyCode.C then comprarGamepassToji() end
-    if input.KeyCode == Config.ToggleKey then setPickup(not Config.Enabled) end
-end)
-
-print("Sukuna DEITY V6 - Filtro seguro listo.")
+    ignoreToggle.Tex
