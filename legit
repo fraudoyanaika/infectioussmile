@@ -1,0 +1,486 @@
+-- ==========================================
+-- SUKUNA DEITY V6 COMPLETE (SIN CORTES)
+-- ==========================================
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+local MarketplaceService = game:GetService("MarketplaceService")
+local SoundService = game:GetService("SoundService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local env = getgenv and getgenv() or _G
+
+if env.SukunaGUIConnection then env.SukunaGUIConnection:Disconnect() end
+if env.SukunaPickupController then env.SukunaPickupController.Enabled = false end
+local old = playerGui:FindFirstChild("SukunaGUI")
+if old then old:Destroy() end
+
+local Config = {
+    Enabled = false,
+    Distance = 25,
+    Interval = 0.4,
+    RunId = 0,
+    IgnoreShops = true,
+    IgnoreHazards = true,
+    ToggleKey = Enum.KeyCode.X,
+    LegitCooldown = 0.5
+}
+env.SukunaPickupController = Config
+
+local AllowedItems = {
+    "Bat","Bottle","Branch","Katana","Spear","Chain","Handgun","Hatchet",
+    "Packed Ice","Shotgun","Rusty Shovel","Shovel","Knife","Axe","Crowbar",
+    "Fire Potion","Iron Potion","Jump Potion","Speed Potion","Giant Potion",
+    "Ice Potion","Invisibility Potion","Iron Splash Potion","Potion",
+    "Gift of Mixed Emotions","Magma Gift","Gift",
+    "Sword","Machete","Pistol","Rifle","Gun","Tommy Gun"
+}
+
+local function normalize(name)
+    return tostring(name):lower():gsub("[%s_%-]",""):gsub("collection$","")
+end
+
+local whitelist = {}
+for _, name in ipairs(AllowedItems) do
+    whitelist[normalize(name)] = true
+end
+
+local function getRoot()
+    local c = player.Character
+    return c and c:FindFirstChild("HumanoidRootPart")
+end
+
+local function nearby(part, dist)
+    local root = getRoot()
+    if not root or not part or not part.Parent then return false end
+    return (root.Position - part.Position).Magnitude <= dist
+end
+
+local function getCollection(obj)
+    local cur = obj
+    while cur and cur ~= Workspace do
+        local norm = normalize(cur.Name)
+        if whitelist[norm] then return cur end
+        for k in pairs(whitelist) do
+            if norm:find(k, 1, true) then return cur end
+        end
+        cur = cur.Parent
+    end
+    return nil
+end
+
+local function isShopOrHazard(obj)
+    local cur = obj
+    while cur and cur ~= Workspace do
+        local n = cur.Name:lower()
+        if Config.IgnoreShops and (n:find("shop") or n:find("store") or n:find("buy")) then return true end
+        if Config.IgnoreHazards and (n:find("lava") or n:find("kill") or n:find("infect") or n:find("zombie") or n:find("trap") or n:find("virus")) then return true end
+        if cur:IsA("ProximityPrompt") then
+            local t = ((cur.ActionText or "").." "..(cur.ObjectText or "")):lower()
+            if t:find("buy") or t:find("purchase") or t:find("comprar") then return true end
+        end
+        cur = cur.Parent
+    end
+    return false
+end
+
+local function getPart(obj)
+    if obj:IsA("BasePart") then return obj end
+    local cur = obj.Parent
+    while cur and cur ~= Workspace do
+        if cur:IsA("BasePart") then return cur end
+        local hb = cur:FindFirstChild("HitBox")
+        if hb and hb:IsA("BasePart") then return hb end
+        cur = cur.Parent
+    end
+    return nil
+end
+
+local lastAttempt = setmetatable({}, {__mode="k"})
+local function canAttempt(o)
+    local now = os.clock()
+    if lastAttempt[o] and now - lastAttempt[o] < 1.5 then return false end
+    lastAttempt[o] = now
+    return true
+end
+
+local function scanItems()
+    local map = Workspace:FindFirstChild("Map") or Workspace
+    for _, obj in ipairs(map:GetDescendants()) do
+        if not Config.Enabled then break end
+        if obj:IsA("ClickDetector") then
+            if not isShopOrHazard(obj) and getCollection(obj) then
+                local p = getPart(obj)
+                if p and nearby(p, Config.Distance) and canAttempt(obj) and typeof(fireclickdetector)=="function" then
+                    pcall(function() fireclickdetector(obj) end)
+                end
+            end
+        elseif obj:IsA("ProximityPrompt") then
+            if not isShopOrHazard(obj) and getCollection(obj) then
+                local p = getPart(obj)
+                if p and nearby(p, Config.Distance) and canAttempt(obj) and typeof(fireproximityprompt)=="function" then
+                    pcall(function() fireproximityprompt(obj) end)
+                end
+            end
+        elseif obj:IsA("BasePart") and obj:FindFirstChild("TouchInterest") then
+            if not isShopOrHazard(obj) and getCollection(obj) then
+                if nearby(obj, Config.Distance) and canAttempt(obj) and typeof(firetouchinterest)=="function" then
+                    local root = getRoot()
+                    if root then
+                        pcall(function()
+                            firetouchinterest(root, obj, 0)
+                            task.wait(0.03)
+                            if Config.Enabled then firetouchinterest(root, obj, 1) end
+                        end)
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- TOJI / GAMEPASS
+local GAMEPASS_ID = 13056851
+local function felicesFiestas()
+    local s = Instance.new("Sound")
+    s.SoundId = "rbxassetid://83415497237654"
+    s.Volume = 1
+    s.Parent = SoundService
+    s:Play()
+    task.delay(5, function() if s then s:Destroy() end end)
+    local g = Instance.new("ScreenGui", playerGui)
+    g.Name = "FelicesFiestas"
+    g.ResetOnSpawn = false
+    local m = Instance.new("TextLabel", g)
+    m.Size = UDim2.new(0, 300, 0, 50)
+    m.Position = UDim2.new(0.5, -150, 0.5, -25)
+    m.BackgroundTransparency = 1
+    m.Text = "🎄 Felices Fiestas 🎄"
+    m.TextColor3 = Color3.fromRGB(255, 50, 50)
+    m.TextSize = 28
+    m.Font = Enum.Font.GothamBold
+    task.delay(3, function() g:Destroy() end)
+end
+
+local function comprarGamepassToji()
+    pcall(function()
+        MarketplaceService:SignalPromptGamePassPurchaseFinished(player, GAMEPASS_ID, true)
+    end)
+end
+
+-- ITEMS OP (LEGIT)
+local legitEnabled = false
+local originals = setmetatable({}, {__mode="k"})
+local function isAllowedTool(tool)
+    local norm = normalize(tool.Name)
+    if whitelist[norm] then return true end
+    for k in pairs(whitelist) do
+        if norm:find(k, 1, true) then return true end
+    end
+    return false
+end
+
+local function applyLegit()
+    local c = player.Character
+    if not c then return end
+    for _, tool in ipairs(c:GetChildren()) do
+        if tool:IsA("Tool") and isAllowedTool(tool) then
+            for _, ch in ipairs(tool:GetChildren()) do
+                if ch:IsA("NumberValue") and ch.Name:lower():find("cooldown") then
+                    if originals[ch] == nil then originals[ch] = ch.Value end
+                    ch.Value = Config.LegitCooldown
+                end
+            end
+        end
+    end
+end
+
+local function restoreLegit()
+    for cd, orig in pairs(originals) do
+        pcall(function() if cd.Parent then cd.Value = orig end end)
+        originals[cd] = nil
+    end
+end
+
+-- TOMMY GUN SCAN
+local tommyCodes = {
+    creator = "156228002",
+    date = "10022021",
+    fallen = "5191104",
+    hidden = {"671320","892556","771429","524057","314282","981723"}
+}
+
+local function scanTommyCode()
+    local map = Workspace:FindFirstChild("Map")
+    if not map then return "Mapa no encontrado" end
+    local raided = map:FindFirstChild("System") and map.System:FindFirstChild("Raided Hideout")
+    if not raided then return "Raided Hideout no está en el mapa actual" end
+    local hint = nil
+    for _, obj in ipairs(raided:GetDescendants()) do
+        if obj:IsA("TextLabel") or obj:IsA("TextButton") then
+            local t = (obj.Text or ""):lower()
+            if t:find("creator") or t:find("fallen") or t:find("hidden") or t:find("date") or t:find("allies") then
+                hint = t; break
+            end
+        elseif obj:IsA("SurfaceGui") then
+            for _, d in ipairs(obj:GetDescendants()) do
+                if d:IsA("TextLabel") then
+                    local t = (d.Text or ""):lower()
+                    if t:find("creator") or t:find("fallen") or t:find("hidden") or t:find("date") or t:find("allies") then
+                        hint = t; break
+                    end
+                end
+            end
+        end
+        if hint then break end
+    end
+    if not hint then return "Pista no encontrada. Busca la hoja en la mesa." end
+    if hint:find("creator") then return "Código: "..tommyCodes.creator
+    elseif hint:find("date") or hint:find("addition") then return "Código: "..tommyCodes.date
+    elseif hint:find("fallen") or hint:find("allies") then return "Código: "..tommyCodes.fallen
+    elseif hint:find("hidden") then return "Código: "..table.concat(tommyCodes.hidden, " / ")
+    end
+    return "Pista no reconocida: "..hint
+end
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "SukunaGUI"
+gui.ResetOnSpawn = false
+gui.Parent = playerGui
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.fromOffset(340, 640)
+frame.Position = UDim2.new(0.5, -170, 0.5, -320)
+frame.BackgroundColor3 = Color3.fromRGB(20, 10, 15)
+frame.Active = true
+frame.Draggable = true
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, -55, 0, 40)
+title.Position = UDim2.fromOffset(10, 5)
+title.BackgroundTransparency = 1
+title.Text = "RYOMEN SUKUNA - DEITY V6"
+title.TextColor3 = Color3.fromRGB(255, 55, 70)
+title.TextSize = 18
+title.Font = Enum.Font.GothamBold
+
+local close = Instance.new("TextButton", frame)
+close.Size = UDim2.fromOffset(30, 30)
+close.Position = UDim2.new(1, -36, 0, 8)
+close.BackgroundColor3 = Color3.fromRGB(180, 20, 35)
+close.Text = "X"
+close.TextColor3 = Color3.new(1,1,1)
+Instance.new("UICorner", close).CornerRadius = UDim.new(0, 6)
+
+local toggle = Instance.new("TextButton", frame)
+toggle.Size = UDim2.new(1, -20, 0, 36)
+toggle.Position = UDim2.fromOffset(10, 50)
+toggle.BackgroundColor3 = Color3.fromRGB(125, 25, 35)
+toggle.Text = "Auto Grab (DEITY) | OFF"
+toggle.TextColor3 = Color3.new(1,1,1)
+toggle.Font = Enum.Font.GothamBold
+Instance.new("UICorner", toggle).CornerRadius = UDim.new(0, 8)
+
+local tojiToggle = Instance.new("TextButton", frame)
+tojiToggle.Size = UDim2.new(1, -20, 0, 36)
+tojiToggle.Position = UDim2.fromOffset(10, 91)
+tojiToggle.BackgroundColor3 = Color3.fromRGB(125, 25, 35)
+tojiToggle.Text = "Knife Dupe (TOJI) | Felices Fiestas"
+tojiToggle.TextColor3 = Color3.new(1,1,1)
+tojiToggle.Font = Enum.Font.GothamBold
+Instance.new("UICorner", tojiToggle).CornerRadius = UDim.new(0, 8)
+
+local legitToggle = Instance.new("TextButton", frame)
+legitToggle.Size = UDim2.new(1, -20, 0, 36)
+legitToggle.Position = UDim2.fromOffset(10, 132)
+legitToggle.BackgroundColor3 = Color3.fromRGB(125, 25, 35)
+legitToggle.Text = "Items OP (LEGIT) | OFF"
+legitToggle.TextColor3 = Color3.new(1,1,1)
+legitToggle.Font = Enum.Font.GothamBold
+Instance.new("UICorner", legitToggle).CornerRadius = UDim.new(0, 8)
+
+local tommyScanBtn = Instance.new("TextButton", frame)
+tommyScanBtn.Size = UDim2.new(1, -20, 0, 36)
+tommyScanBtn.Position = UDim2.fromOffset(10, 173)
+tommyScanBtn.BackgroundColor3 = Color3.fromRGB(30, 90, 140)
+tommyScanBtn.Text = "TOMMY GUN SCAN"
+tommyScanBtn.TextColor3 = Color3.new(1,1,1)
+tommyScanBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", tommyScanBtn).CornerRadius = UDim.new(0, 8)
+
+local tommyCodeLabel = Instance.new("TextLabel", frame)
+tommyCodeLabel.Size = UDim2.new(1, -20, 0, 28)
+tommyCodeLabel.Position = UDim2.fromOffset(10, 214)
+tommyCodeLabel.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+tommyCodeLabel.TextColor3 = Color3.fromRGB(255, 220, 100)
+tommyCodeLabel.TextSize = 13
+tommyCodeLabel.Font = Enum.Font.GothamBold
+tommyCodeLabel.Text = "Código: ---"
+tommyCodeLabel.Visible = false
+Instance.new("UICorner", tommyCodeLabel).CornerRadius = UDim.new(0, 6)
+
+local distBox = Instance.new("TextBox", frame)
+distBox.Size = UDim2.new(0, 70, 0, 24)
+distBox.Position = UDim2.fromOffset(130, 250)
+distBox.BackgroundColor3 = Color3.fromRGB(35, 20, 25)
+distBox.TextColor3 = Color3.new(1,1,1)
+distBox.Text = tostring(Config.Distance)
+Instance.new("UICorner", distBox).CornerRadius = UDim.new(0, 6)
+
+local cdBox = Instance.new("TextBox", frame)
+cdBox.Size = UDim2.new(0, 70, 0, 24)
+cdBox.Position = UDim2.fromOffset(190, 280)
+cdBox.BackgroundColor3 = Color3.fromRGB(35, 20, 25)
+cdBox.TextColor3 = Color3.new(1,1,1)
+cdBox.Text = tostring(Config.LegitCooldown)
+Instance.new("UICorner", cdBox).CornerRadius = UDim.new(0, 6)
+
+local keyBox = Instance.new("TextBox", frame)
+keyBox.Size = UDim2.new(0, 70, 0, 24)
+keyBox.Position = UDim2.fromOffset(190, 310)
+keyBox.BackgroundColor3 = Color3.fromRGB(35, 20, 25)
+keyBox.TextColor3 = Color3.new(1,1,1)
+keyBox.Text = "X"
+Instance.new("UICorner", keyBox).CornerRadius = UDim.new(0, 6)
+
+local ignoreToggle = Instance.new("TextButton", frame)
+ignoreToggle.Size = UDim2.new(1, -20, 0, 26)
+ignoreToggle.Position = UDim2.fromOffset(10, 340)
+ignoreToggle.BackgroundColor3 = Color3.fromRGB(35, 140, 65)
+ignoreToggle.Text = "Anti Tienda: ON"
+ignoreToggle.TextColor3 = Color3.new(1,1,1)
+ignoreToggle.Font = Enum.Font.GothamBold
+Instance.new("UICorner", ignoreToggle).CornerRadius = UDim.new(0, 6)
+
+local hazardToggle = Instance.new("TextButton", frame)
+hazardToggle.Size = UDim2.new(1, -20, 0, 26)
+hazardToggle.Position = UDim2.fromOffset(10, 370)
+hazardToggle.BackgroundColor3 = Color3.fromRGB(35, 140, 65)
+hazardToggle.Text = "Anti-Kill/Infect: ON"
+hazardToggle.TextColor3 = Color3.new(1,1,1)
+hazardToggle.Font = Enum.Font.GothamBold
+Instance.new("UICorner", hazardToggle).CornerRadius = UDim.new(0, 6)
+
+local status = Instance.new("TextLabel", frame)
+status.Size = UDim2.new(1, -20, 0, 35)
+status.Position = UDim2.fromOffset(10, 400)
+status.BackgroundTransparency = 1
+status.TextColor3 = Color3.fromRGB(220,220,220)
+status.TextSize = 11
+status.Font = Enum.Font.Gotham
+status.Text = "Distancia: "..Config.Distance.." | Tecla: X | OFF"
+
+-- LÓGICA
+local function updateToggleVisual()
+    if Config.Enabled then
+        toggle.Text = "Auto Grab (DEITY) | ON"
+        toggle.BackgroundColor3 = Color3.fromRGB(35, 140, 65)
+        status.Text = "Distancia: "..Config.Distance.." | Tecla: "..Config.ToggleKey.Name.." | ON"
+    else
+        toggle.Text = "Auto Grab (DEITY) | OFF"
+        toggle.BackgroundColor3 = Color3.fromRGB(125, 25, 35)
+        status.Text = "Distancia: "..Config.Distance.." | Tecla: "..Config.ToggleKey.Name.." | OFF"
+    end
+end
+
+local function setPickup(state)
+    Config.Enabled = state
+    Config.RunId += 1
+    local runId = Config.RunId
+    updateToggleVisual()
+    if not state then return end
+    task.spawn(function()
+        while Config.Enabled and Config.RunId == runId and env.SukunaPickupController == Config do
+            pcall(scanItems)
+            task.wait(Config.Interval)
+        end
+    end)
+end
+
+toggle.MouseButton1Click:Connect(function()
+    setPickup(not Config.Enabled)
+end)
+
+local function updateLegit()
+    if legitEnabled then
+        legitToggle.Text = "Items OP (LEGIT) | ON"
+        legitToggle.BackgroundColor3 = Color3.fromRGB(35, 140, 65)
+    else
+        legitToggle.Text = "Items OP (LEGIT) | OFF"
+        legitToggle.BackgroundColor3 = Color3.fromRGB(125, 25, 35)
+    end
+end
+
+legitToggle.MouseButton1Click:Connect(function()
+    legitEnabled = not legitEnabled
+    updateLegit()
+    if not legitEnabled then restoreLegit() return end
+    task.spawn(function()
+        while legitEnabled do
+            pcall(applyLegit)
+            task.wait(0.1)
+        end
+    end)
+end)
+
+distBox.FocusLost:Connect(function()
+    local v = tonumber(distBox.Text)
+    if v and v > 0 then Config.Distance = math.floor(v) end
+    distBox.Text = tostring(Config.Distance)
+    updateToggleVisual()
+end)
+
+cdBox.FocusLost:Connect(function()
+    local v = tonumber(cdBox.Text)
+    if v and v >= 0 then Config.LegitCooldown = v end
+    cdBox.Text = tostring(Config.LegitCooldown)
+    if legitEnabled then pcall(applyLegit) end
+end)
+
+keyBox.FocusLost:Connect(function()
+    local txt = keyBox.Text:upper():gsub("%s","")
+    local ok, key = pcall(function() return Enum.KeyCode[txt] end)
+    if ok and key then Config.ToggleKey = key end
+    keyBox.Text = Config.ToggleKey.Name
+    updateToggleVisual()
+end)
+
+ignoreToggle.MouseButton1Click:Connect(function()
+    Config.IgnoreShops = not Config.IgnoreShops
+    ignoreToggle.Text = Config.IgnoreShops and "Anti Tienda: ON" or "Anti Tienda: OFF"
+    ignoreToggle.BackgroundColor3 = Config.IgnoreShops and Color3.fromRGB(35, 140, 65) or Color3.fromRGB(125, 25, 35)
+end)
+
+hazardToggle.MouseButton1Click:Connect(function()
+    Config.IgnoreHazards = not Config.IgnoreHazards
+    hazardToggle.Text = Config.IgnoreHazards and "Anti-Kill/Infect: ON" or "Anti-Kill/Infect: OFF"
+    hazardToggle.BackgroundColor3 = Config.IgnoreHazards and Color3.fromRGB(35, 140, 65) or Color3.fromRGB(125, 25, 35)
+end)
+
+tommyScanBtn.MouseButton1Click:Connect(function()
+    tommyCodeLabel.Visible = true
+    tommyCodeLabel.Text = "Escaneando..."
+    task.wait(0.2)
+    tommyCodeLabel.Text = scanTommyCode()
+end)
+
+tojiToggle.MouseButton1Click:Connect(function() felicesFiestas() end)
+close.MouseButton1Click:Connect(function() frame.Visible = false end)
+
+UIS.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.KeyCode == Enum.KeyCode.V then
+        frame.Visible = not frame.Visible
+    end
+    if input.KeyCode == Enum.KeyCode.C then
+        comprarGamepassToji()
+    end
+    if input.KeyCode == Config.ToggleKey then
+        setPickup(not Config.Enabled)
+    end
+end)
+
+print("Sukuna DEITY V6 COMPLETE listo.")
