@@ -1,5 +1,5 @@
 -- ==========================================
--- SUKUNA DEITY V6 - OPTIMIZADO (ANTI-LAG + AGARRA MÁS)
+-- SUKUNA DEITY V6 - FILTRO SEGURO (WHITELIST ONLY)
 -- ==========================================
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -19,7 +19,7 @@ if old then old:Destroy() end
 local Config = {
     Enabled = false,
     Distance = 60,
-    Interval = 0.8, -- Más lento para menos lag
+    Interval = 0.8,
     RunId = 0,
     IgnoreShops = true,
     IgnoreHazards = true,
@@ -74,7 +74,7 @@ local function isShopOrHazard(obj)
     local cur = obj
     while cur and cur ~= Workspace do
         local n = cur.Name:lower()
-        if Config.IgnoreShops and (n:find("shop") or n:find("store") or n:find("buy") or n:find("vendor")) then return true end
+        if Config.IgnoreShops and (n:find("shop") or n:find("store") or n:find("buy") or n:find("vendor") or n:find("gamepass")) then return true end
         if Config.IgnoreHazards and (
             n:find("lava") or n:find("kill") or n:find("infect") or n:find("zombie") or
             n:find("trap") or n:find("virus") or n:find("spike") or n:find("acid") or
@@ -85,7 +85,7 @@ local function isShopOrHazard(obj)
         ) then return true end
         if cur:IsA("ProximityPrompt") then
             local t = ((cur.ActionText or "").." "..(cur.ObjectText or "")):lower()
-            if t:find("buy") or t:find("purchase") or t:find("comprar") then return true end
+            if t:find("buy") or t:find("purchase") or t:find("comprar") or t:find("gamepass") then return true end
         end
         cur = cur.Parent
     end
@@ -114,7 +114,6 @@ end
 
 local function scanItems()
     local map = Workspace:FindFirstChild("Map") or Workspace
-    -- Recolectar primero solo los objetos relevantes para evitar recorrer todo dos veces
     local targets = {}
     for _, obj in ipairs(map:GetDescendants()) do
         if obj:IsA("ClickDetector") or obj:IsA("ProximityPrompt") or (obj:IsA("BasePart") and obj:FindFirstChild("TouchInterest")) then
@@ -124,23 +123,19 @@ local function scanItems()
 
     for _, obj in ipairs(targets) do
         if not Config.Enabled then break end
-        if obj:IsA("ClickDetector") then
-            if isWhitelisted(obj) and not isShopOrHazard(obj) then
+        -- Solo objetos de la whitelist y que no sean tienda/peligro
+        if isWhitelisted(obj) and not isShopOrHazard(obj) then
+            if obj:IsA("ClickDetector") then
                 local p = getPart(obj)
                 if p and nearby(p, Config.Distance) and canAttempt(obj) and typeof(fireclickdetector)=="function" then
                     pcall(function() fireclickdetector(obj) end)
                 end
-            end
-        elseif obj:IsA("ProximityPrompt") then
-            if isWhitelisted(obj) and not isShopOrHazard(obj) then
+            elseif obj:IsA("ProximityPrompt") then
                 local p = getPart(obj)
                 if p and nearby(p, Config.Distance) and canAttempt(obj) and typeof(fireproximityprompt)=="function" then
                     pcall(function() fireproximityprompt(obj) end)
                 end
-            end
-        elseif obj:IsA("BasePart") and obj:FindFirstChild("TouchInterest") then
-            -- Aquí permitimos cualquier BasePart que no sea tienda/peligro, para agarrar armas que no estén en whitelist
-            if not isShopOrHazard(obj) then
+            elseif obj:IsA("BasePart") and obj:FindFirstChild("TouchInterest") then
                 if nearby(obj, Config.Distance) and canAttempt(obj) and typeof(firetouchinterest)=="function" then
                     local root = getRoot()
                     if root then
@@ -499,4 +494,4 @@ UIS.InputBegan:Connect(function(input, processed)
     if input.KeyCode == Config.ToggleKey then setPickup(not Config.Enabled) end
 end)
 
-print("Sukuna DEITY V6 - Optimizado listo.")
+print("Sukuna DEITY V6 - Filtro seguro listo.")
